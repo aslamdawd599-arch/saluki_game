@@ -1,0 +1,2691 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>زنود الست ضد السلوقي</title>
+
+    <!-- وسوم أيقونة الشاشة الرئيسية ووضع ملء الشاشة للتثبيت كتطبيق على الموبايل -->
+    <link rel="icon" type="image/png" href="saluki.png">
+    <link rel="apple-touch-icon" href="saluki.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="زنود الست ضد السلوقي">
+    <meta name="theme-color" content="#0f172a">
+
+    <!-- تحميل Tailwind CSS لتنسيق الواجهة والأزرار بشكل متجاوب -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- خط عربي كرتوني وواضح -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* تنسيقات أساسية لمنع التحديد والتمرير أثناء اللعب على الموبايل */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Cairo', sans-serif;
+            background: radial-gradient(circle at top, #1e293b 0%, #0f172a 70%, #020617 100%);
+            color: #f8fafc;
+            touch-action: manipulation;
+        }
+
+        /* تأثير النص الكرتوني بحدود داكنة واضحة */
+        .comic-text {
+            text-shadow:
+                -2px -2px 0 #1b1725,
+                 2px -2px 0 #1b1725,
+                -2px  2px 0 #1b1725,
+                 2px  2px 0 #1b1725,
+                 0px  4px 0 #1b1725;
+        }
+
+        /* كبسولات شريط المعلومات العلوي */
+        .hud-pill {
+            background: rgba(15, 23, 42, 0.88);
+            border: 3px solid #1b1725;
+            box-shadow: 0 4px 0 #1b1725;
+        }
+
+        /* تنسيق الكانفاس ليملأ الإطار بسلاسة */
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background-color: #38bdf8;
+        }
+
+        /* زر البدء والإعادة بتصميم كرتوني بارز */
+        .btn-primary {
+            background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 55%, #d97706 100%);
+            color: #1b1725;
+            border: 3.5px solid #1b1725;
+            box-shadow: 0 6px 0 #1b1725, inset 0 3px 0 rgba(255, 255, 255, 0.45);
+            transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.06);
+        }
+
+        .btn-primary:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #1b1725, inset 0 2px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        /* أزرار التحكم اللمسية للموبايل والتابلت */
+        .ctrl-btn {
+            border: 3.5px solid #1b1725;
+            box-shadow: 0 5px 0 #1b1725, inset 0 3px 0 rgba(255, 255, 255, 0.35);
+            transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.08s ease;
+            touch-action: none;
+        }
+
+        .ctrl-btn:active,
+        .ctrl-btn.is-pressed {
+            transform: translateY(4px) scale(0.96);
+            box-shadow: 0 1px 0 #1b1725, inset 0 2px 0 rgba(255, 255, 255, 0.2);
+            filter: brightness(1.1);
+        }
+
+        .ctrl-move {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            color: #ffffff;
+        }
+
+        .ctrl-jump {
+            background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+            color: #ffffff;
+        }
+
+        .ctrl-fire {
+            background: linear-gradient(180deg, #fb923c 0%, #ef4444 100%);
+            color: #fffbeb;
+        }
+
+        /* حركات أنيميشن للعناوين وتحذير البوس */
+        @keyframes floatTitle {
+            0%, 100% { transform: translateY(0px) rotate(-0.8deg); }
+            50% { transform: translateY(-6px) rotate(0.8deg); }
+        }
+
+        .title-float {
+            animation: floatTitle 2.4s ease-in-out infinite;
+        }
+
+        @keyframes pulseWarning {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+
+        .boss-warning-anim {
+            animation: pulseWarning 0.55s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-full overflow-hidden">
+
+    <!-- عنصر فيديو مخفي لتشغيل صوت الموسيقى الخلفية فقط من music.mp4 بدون إظهار صورة الفيديو -->
+    <video id="bgMusicPlayer" loop playsinline webkit-playsinline preload="auto" style="display: none; width: 0; height: 0;" aria-hidden="true"></video>
+
+    <!-- الشريط العلوي: القلوب، عداد السلوقي، النقاط، الإيقاف المؤقت، وزر كتم/تشغيل الصوت بالزاوية -->
+    <header class="w-full max-w-5xl mx-auto px-2 sm:px-4 pt-2 pb-1.5 flex items-center justify-between gap-1.5 sm:gap-3 shrink-0 z-20">
+        <!-- القلوب (صحة اللاعب) -->
+        <div class="hud-pill rounded-2xl px-2.5 sm:px-3.5 py-1.5 flex items-center gap-1" aria-label="صحة اللاعب">
+            <div id="heartsContainer" class="flex items-center gap-0.5 sm:gap-1 text-base sm:text-xl leading-none"></div>
+        </div>
+
+        <!-- عداد السلوقي المتبقي للبوس + النقاط + الإيقاف المؤقت + كتم الصوت -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5 flex-wrap justify-end">
+            <!-- عداد السلوقي -->
+            <div class="hud-pill rounded-2xl px-2.5 sm:px-3.5 py-1.5 flex items-center gap-1.5 text-xs sm:text-sm font-extrabold">
+                <span>🐕</span>
+                <span class="text-slate-300 hidden xs:inline">السلوقي:</span>
+                <span id="killCounter" class="text-amber-300 font-black">0 / 15</span>
+            </div>
+
+            <!-- عداد النقاط -->
+            <div class="hud-pill rounded-2xl px-2.5 sm:px-3.5 py-1.5 flex items-center gap-1.5 text-xs sm:text-sm font-extrabold">
+                <span>🥐</span>
+                <span class="text-slate-300 hidden sm:inline">النقاط:</span>
+                <span id="scoreDisplay" class="text-emerald-400 font-black">0</span>
+            </div>
+
+            <!-- زر الإيقاف المؤقت أثناء اللعب -->
+            <button id="pauseBtn" type="button" class="hidden hud-pill rounded-2xl px-3 py-1.5 text-xs sm:text-sm font-black text-amber-300 hover:bg-slate-800 active:scale-95 transition flex items-center gap-1 cursor-pointer" title="إيقاف مؤقت">
+                <span>⏸️</span>
+                <span class="hidden sm:inline">إيقاف</span>
+            </button>
+
+            <!-- زر كتم/تشغيل الصوت بالزاوية (يتحكم بالموسيقى الخلفية والمؤثرات معاً) -->
+            <button id="muteBtn" type="button" class="hud-pill rounded-2xl px-3 py-1.5 text-base sm:text-lg hover:bg-slate-800 active:scale-95 transition cursor-pointer" title="كتم أو تشغيل الصوت والموسيقى" aria-label="كتم أو تشغيل الصوت">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- منطقة ساحة اللعب الرئيسية -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-2 sm:px-4 py-1 flex items-center justify-center min-h-0">
+        <div id="stageWrapper" class="relative w-full h-full max-h-[560px] rounded-3xl overflow-hidden border-4 border-[#1b1725] shadow-[0_10px_30px_rgba(0,0,0,0.6)] bg-sky-400">
+            <!-- كانفاس الرسم الرئيسي -->
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- شريط صحة البوس العملاق أعلى الشاشة -->
+            <div id="bossHud" class="hidden absolute top-3 inset-x-3 sm:inset-x-10 z-20 pointer-events-none">
+                <div class="bg-slate-900/90 border-[3px] border-[#1b1725] rounded-2xl p-2 sm:p-2.5 shadow-xl">
+                    <div class="flex items-center justify-between text-xs sm:text-sm font-black mb-1 px-1">
+                        <span class="text-red-400 flex items-center gap-1.5">
+                            <span>👑🐕</span>
+                            <span>البوس: السلوقي العملاق</span>
+                        </span>
+                        <span id="bossHpText" class="text-amber-300">70 / 70</span>
+                    </div>
+                    <div class="w-full h-4 sm:h-5 bg-slate-800 rounded-xl overflow-hidden border-2 border-[#1b1725]">
+                        <div id="bossHpFill" class="h-full bg-gradient-to-l from-red-500 via-orange-500 to-yellow-400 transition-all duration-100" style="width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- شريط تحذير وصول البوس -->
+            <div id="bossWarningBanner" class="hidden absolute inset-x-0 top-1/2 -translate-y-1/2 z-20 pointer-events-none flex flex-col items-center justify-center bg-red-600/85 border-y-4 border-[#1b1725] py-3 px-4">
+                <div class="boss-warning-anim comic-text text-2xl sm:text-4xl font-black text-yellow-300 text-center">
+                    ⚠️ تحذير! وصل السلوقي العملاق! ⚠️
+                </div>
+                <div class="text-white font-bold text-sm sm:text-base mt-1">حضّر الزنود وركّز بالقفز!</div>
+            </div>
+
+            <!-- شاشة الإيقاف المؤقت -->
+            <div id="pauseOverlay" class="hidden absolute inset-0 z-30 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+                <div class="bg-slate-900/95 border-4 border-[#1b1725] rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl">
+                    <div class="inline-block px-3 py-1 rounded-full bg-sky-400 text-slate-950 font-black text-xs sm:text-sm mb-2 border-2 border-[#1b1725]">
+                        استراحة محارب ☕🥐
+                    </div>
+                    <h2 class="comic-text text-3xl font-black text-amber-300 mb-2">
+                        اللعبة متوقفة مؤقتاً
+                    </h2>
+                    <p class="text-slate-300 text-sm mb-5">
+                        خذ نفس، زنود الست جاهزة تكمل المعركة!
+                    </p>
+                    <div class="flex flex-col gap-3">
+                        <button id="resumeBtn" type="button" class="btn-primary w-full py-3 px-6 rounded-2xl text-lg sm:text-xl font-black cursor-pointer">
+                            ▶️ متابعة اللعب
+                        </button>
+                        <button id="pauseRestartBtn" type="button" class="w-full py-2.5 px-6 rounded-2xl text-base font-black bg-slate-800 hover:bg-slate-700 text-slate-100 border-[3px] border-[#1b1725] cursor-pointer transition">
+                            🔄 إعادة اللعب
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- شاشة البداية / الفوز / الخسارة -->
+            <div id="overlayScreen" class="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+                <div class="bg-slate-900/95 border-4 border-[#1b1725] rounded-3xl p-5 sm:p-7 max-w-md w-full text-center shadow-2xl">
+                    <div id="overlayBadge" class="inline-block px-3.5 py-1 rounded-full bg-amber-400 text-slate-950 font-black text-xs sm:text-sm mb-2 border-2 border-[#1b1725]">
+                        🥐🔫 لعبة أكشن وميمز 2D
+                    </div>
+                    <h1 id="overlayTitle" class="title-float comic-text text-3xl sm:text-4xl font-black text-amber-300 mb-2">
+                        زنود الست ضد السلوقي
+                    </h1>
+                    <p id="overlayDesc" class="text-slate-200 text-sm sm:text-base leading-relaxed mb-4">
+                        سلّح الكلاشنكوف بأصابع <span class="text-amber-300 font-bold">زنود الست</span>! ارمي السلوقي بصوت <span class="text-yellow-300 font-black">«زن! زن!»</span>، تفادى المقذوفات بالقفز، واقضي على <span class="text-emerald-400 font-bold">15 سلوقي</span> لمواجهة البوس العملاق!
+                    </p>
+
+                    <!-- صندوق الإحصائيات عند الفوز أو الخسارة -->
+                    <div id="overlayStats" class="hidden grid grid-cols-2 gap-2 mb-4">
+                        <div class="bg-slate-800/90 rounded-2xl p-2.5 border-2 border-slate-700">
+                            <div class="text-xs text-slate-400">النقاط</div>
+                            <div id="finalScore" class="text-xl font-black text-emerald-400">0</div>
+                        </div>
+                        <div class="bg-slate-800/90 rounded-2xl p-2.5 border-2 border-slate-700">
+                            <div class="text-xs text-slate-400">أعلى رقم</div>
+                            <div id="bestScore" class="text-xl font-black text-amber-400">0</div>
+                        </div>
+                    </div>
+
+                    <!-- تلميح أزرار الكيبورد للكمبيوتر -->
+                    <div class="hidden sm:flex flex-wrap items-center justify-center gap-2 text-xs text-slate-300 bg-slate-800/70 rounded-2xl p-2.5 mb-4 border border-slate-700">
+                        <span>تحرك: <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-amber-300 font-bold">← →</kbd> أو <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-amber-300 font-bold">A D</kbd></span>
+                        <span>•</span>
+                        <span>قفز: <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-emerald-300 font-bold">Space</kbd> أو <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-emerald-300 font-bold">↑</kbd></span>
+                        <span>•</span>
+                        <span>إطلاق: <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-orange-300 font-bold">F</kbd> أو <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-orange-300 font-bold">Z</kbd></span>
+                        <span>•</span>
+                        <span>إيقاف: <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-sky-300 font-bold">P</kbd></span>
+                    </div>
+
+                    <button id="startBtn" type="button" class="btn-primary w-full py-3.5 px-6 rounded-2xl text-xl sm:text-2xl font-black cursor-pointer">
+                        ابدأ اللعب
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- أزرار التحكم اللمسية خارج ساحة اللعب (مريحة للموبايل والتابلت وتدعم اللمس المتعدد) -->
+    <footer class="w-full max-w-5xl mx-auto px-3 sm:px-5 pt-1.5 pb-3 sm:pb-4 shrink-0 z-20" dir="ltr">
+        <div class="flex items-center justify-between gap-3">
+            <!-- جهة اليسار: أزرار الحركة (يسار / يمين) -->
+            <div class="flex items-center gap-2.5 sm:gap-3.5">
+                <button id="btnLeft" type="button" class="ctrl-btn ctrl-move rounded-2xl w-16 h-16 sm:w-20 sm:h-16 flex flex-col items-center justify-center font-black text-2xl cursor-pointer" aria-label="تحرك لليسار">
+                    <span>⬅️</span>
+                    <span class="text-[11px] sm:text-xs leading-none mt-0.5">يسار</span>
+                </button>
+                <button id="btnRight" type="button" class="ctrl-btn ctrl-move rounded-2xl w-16 h-16 sm:w-20 sm:h-16 flex flex-col items-center justify-center font-black text-2xl cursor-pointer" aria-label="تحرك لليمين">
+                    <span>➡️</span>
+                    <span class="text-[11px] sm:text-xs leading-none mt-0.5">يمين</span>
+                </button>
+            </div>
+
+            <!-- جهة اليمين: زر القفز + زر إطلاق زنود الست المتواصل -->
+            <div class="flex items-center gap-2.5 sm:gap-3.5">
+                <button id="btnJump" type="button" class="ctrl-btn ctrl-jump rounded-2xl w-16 h-16 sm:w-20 sm:h-16 flex flex-col items-center justify-center font-black text-2xl cursor-pointer" aria-label="قفز">
+                    <span>⬆️</span>
+                    <span class="text-[11px] sm:text-xs leading-none mt-0.5">قفز</span>
+                </button>
+                <button id="btnFire" type="button" class="ctrl-btn ctrl-fire rounded-2xl w-24 h-16 sm:w-32 sm:h-16 flex flex-col items-center justify-center font-black cursor-pointer" aria-label="إطلاق زنود الست">
+                    <span class="text-xl sm:text-2xl leading-none">🥐🔥</span>
+                    <span class="text-xs sm:text-sm leading-none mt-1">زن! إطلاق</span>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        'use strict';
+
+        // ===================== 1. إعداد العناصر والأبعاد المنطقية =====================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const stageWrapper = document.getElementById('stageWrapper');
+
+        const heartsContainer = document.getElementById('heartsContainer');
+        const killCounter = document.getElementById('killCounter');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const muteBtn = document.getElementById('muteBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const pauseOverlay = document.getElementById('pauseOverlay');
+        const resumeBtn = document.getElementById('resumeBtn');
+        const pauseRestartBtn = document.getElementById('pauseRestartBtn');
+        const bossHud = document.getElementById('bossHud');
+        const bossHpFill = document.getElementById('bossHpFill');
+        const bossHpText = document.getElementById('bossHpText');
+        const bossWarningBanner = document.getElementById('bossWarningBanner');
+
+        const overlayScreen = document.getElementById('overlayScreen');
+        const overlayBadge = document.getElementById('overlayBadge');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlayDesc = document.getElementById('overlayDesc');
+        const overlayStats = document.getElementById('overlayStats');
+        const finalScoreEl = document.getElementById('finalScore');
+        const bestScoreEl = document.getElementById('bestScore');
+        const startBtn = document.getElementById('startBtn');
+
+        // عنصر مشغل الموسيقى الخلفية المخفي
+        const bgMusicPlayer = document.getElementById('bgMusicPlayer');
+
+        // الأبعاد المنطقية الثابتة لعالم اللعبة (تتكيف تلقائياً مع حجم الشاشة)
+        const WORLD_WIDTH = 960;
+        const WORLD_HEIGHT = 480;
+        const GROUND_Y = 392;
+        const GRAVITY = 1850;
+        const BOSS_TRIGGER_KILLS = 15;
+        const BOSS_MAX_HP = 70;
+        const BG_MUSIC_VOLUME = 0.01; // مستوى صوت الموسيقى الخلفية ثابت بشكل دائم على 1%
+
+        /**
+         * ضبط حجم الكانفاس بدقة عالية عند التحميل وتغيير حجم الشاشة
+         */
+        function resizeCanvas() {
+            const rect = stageWrapper.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+            canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+            if (typeof render === 'function') {
+                render();
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // ===================== 2. تحميل الصور مباشرة من نفس مجلد اللعبة مع البديل الكرتوني =====================
+        const customAssets = {
+            saluki: {
+                img: null,
+                loaded: false,
+                src: 'saluki.png'
+            },
+            boss: {
+                img: null,
+                loaded: false,
+                src: 'boss.png'
+            },
+            znoud: {
+                img: null,
+                loaded: false,
+                src: 'znoud.png'
+            }
+        };
+
+        /**
+         * تحميل صورة من نفس مجلد اللعبة؛ وفي حال عدم توفرها يعمل الرسم الكرتوني كبديل تلقائي
+         */
+        function loadGameImage(key) {
+            const asset = customAssets[key];
+            if (!asset) return;
+
+            const img = new Image();
+            img.onload = () => {
+                if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                    asset.img = img;
+                    asset.loaded = true;
+                    if (typeof render === 'function') {
+                        render();
+                    }
+                }
+            };
+            img.onerror = () => {
+                asset.loaded = false;
+            };
+            img.src = asset.src;
+        }
+
+        /** بدء تحميل صور اللعبة (saluki.png و boss.png و znoud.png) */
+        function initCustomAssets() {
+            loadGameImage('saluki');
+            loadGameImage('boss');
+            loadGameImage('znoud');
+        }
+
+        // ===================== 3. محرك الصوت الكوميدي (Web Audio API) =====================
+        class ComedySoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            /** تهيئة AudioContext بعد أول تفاعل من المستخدم */
+            init() {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) {
+                            this.ctx = new AudioCtx();
+                        }
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                } catch (err) {
+                    console.warn('تعذر تفعيل الصوت:', err);
+                }
+            }
+
+            /** تبديل حالة كتم الصوت للمؤثرات والموسيقى الخلفية معاً */
+            toggleMute() {
+                this.muted = !this.muted;
+                muteBtn.textContent = this.muted ? '🔇' : '🔊';
+                applyBgMusicSettings();
+                if (!this.muted && bgMusicState.startedByGame && bgMusicPlayer.paused) {
+                    bgMusicPlayer.play().catch(() => {});
+                }
+            }
+
+            /** صوت طلقة زنود الست الكوميدي "زن! زن!" */
+            playZan() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+
+                    const osc = this.ctx.createOscillator();
+                    const mod = this.ctx.createOscillator();
+                    const modGain = this.ctx.createGain();
+                    const gain = this.ctx.createGain();
+                    const filter = this.ctx.createBiquadFilter();
+
+                    const pitchShift = 0.92 + Math.random() * 0.22;
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(520 * pitchShift, now);
+                    osc.frequency.exponentialRampToValueAtTime(860 * pitchShift, now + 0.045);
+                    osc.frequency.exponentialRampToValueAtTime(340 * pitchShift, now + 0.13);
+
+                    mod.type = 'sine';
+                    mod.frequency.setValueAtTime(48, now);
+                    modGain.gain.setValueAtTime(42, now);
+                    mod.connect(modGain);
+                    modGain.connect(osc.frequency);
+
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(1150 * pitchShift, now);
+                    filter.Q.setValueAtTime(3.2, now);
+
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(0.22, now + 0.012);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+                    osc.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start(now);
+                    mod.start(now);
+                    osc.stop(now + 0.15);
+                    mod.stop(now + 0.15);
+                } catch (err) {}
+            }
+
+            /** صوت قفزة كرتونية مرنة */
+            playJump() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(560, now + 0.14);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.17);
+                } catch (err) {}
+            }
+
+            /** صوت إصابة السلوقي بزنود الست */
+            playHit() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(280 + Math.random() * 80, now);
+                    osc.frequency.exponentialRampToValueAtTime(110, now + 0.07);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } catch (err) {}
+            }
+
+            /** صوت القضاء على سلوقي */
+            playEnemyDown() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(420, now);
+                    osc.frequency.exponentialRampToValueAtTime(130, now + 0.2);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.23);
+                } catch (err) {}
+            }
+
+            /** صوت تأذي اللاعب */
+            playHurt() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(190, now);
+                    osc.frequency.linearRampToValueAtTime(75, now + 0.24);
+                    gain.gain.setValueAtTime(0.24, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.27);
+                } catch (err) {}
+            }
+
+            /** صفارة تحذير وصول البوس العملاق */
+            playBossWarning() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    for (let i = 0; i < 3; i++) {
+                        const t = now + i * 0.38;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(220, t);
+                        osc.frequency.linearRampToValueAtTime(440, t + 0.18);
+                        osc.frequency.linearRampToValueAtTime(220, t + 0.34);
+                        gain.gain.setValueAtTime(0.14, t);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(t);
+                        osc.stop(t + 0.36);
+                    }
+                } catch (err) {}
+            }
+
+            /** لحن الفوز الاحتفالي */
+            playVictory() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const notes = [523.25, 659.25, 783.99, 1046.5];
+                    notes.forEach((freq, idx) => {
+                        const t = now + idx * 0.12;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, t);
+                        gain.gain.setValueAtTime(0.2, t);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(t);
+                        osc.stop(t + 0.36);
+                    });
+                } catch (err) {}
+            }
+
+            /** صوت الخسارة الكوميدي */
+            playGameOver() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const notes = [330, 293.66, 261.63, 196];
+                    notes.forEach((freq, idx) => {
+                        const t = now + idx * 0.16;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(freq, t);
+                        gain.gain.setValueAtTime(0.14, t);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(t);
+                        osc.stop(t + 0.26);
+                    });
+                } catch (err) {}
+            }
+        }
+
+        const sound = new ComedySoundEngine();
+
+        // ===================== 4. نظام الموسيقى الخلفية (music.mp4 بصوت ثابت 1%) =====================
+        const bgMusicState = {
+            src: 'music.mp4',
+            startedByGame: false
+        };
+
+        /** تطبيق درجة الصوت الثابتة (1%) وحالة الكتم على مشغّل الموسيقى المخفي */
+        function applyBgMusicSettings() {
+            try {
+                bgMusicPlayer.volume = BG_MUSIC_VOLUME;
+                bgMusicPlayer.muted = sound.muted;
+                bgMusicPlayer.loop = true;
+            } catch (err) {}
+        }
+
+        /** تهيئة مشغل الموسيقى ليقرأ ملف music.mp4 مباشرة من نفس مجلد اللعبة */
+        function initBackgroundMusic() {
+            try {
+                bgMusicPlayer.volume = BG_MUSIC_VOLUME;
+                bgMusicPlayer.loop = true;
+                bgMusicPlayer.playsInline = true;
+                bgMusicPlayer.src = bgMusicState.src;
+                bgMusicPlayer.load();
+                applyBgMusicSettings();
+            } catch (err) {}
+        }
+
+        /** تشغيل وتكرار الموسيقى الخلفية تلقائياً بصوت 1% عند الضغط على ابدأ اللعب */
+        function startBackgroundMusic() {
+            bgMusicState.startedByGame = true;
+            applyBgMusicSettings();
+            try {
+                const playPromise = bgMusicPlayer.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(() => {
+                        // في حال لم يوجد ملف music.mp4 بالمجلد تكمل اللعبة بسلاسة بدون أي خطأ
+                    });
+                }
+            } catch (err) {}
+        }
+
+        // ===================== 5. التحكم (كيبورد + أزرار اللمس المتعدد) =====================
+        const keyState = { left: false, right: false, fire: false };
+        const touchState = { left: false, right: false, fire: false };
+        const input = { left: false, right: false, fire: false, jumpRequested: false };
+
+        function syncInput() {
+            input.left = keyState.left || touchState.left;
+            input.right = keyState.right || touchState.right;
+            input.fire = keyState.fire || touchState.fire;
+        }
+
+        /** طلب القفز من الكيبورد أو زر اللمس */
+        function requestJump() {
+            if (game.paused) return;
+            if (game.state === 'playing' || game.state === 'boss_intro' || game.state === 'boss_fight') {
+                input.jumpRequested = true;
+            }
+        }
+
+        // مستمعات الكيبورد
+        window.addEventListener('keydown', (e) => {
+            if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keyState.left = true;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keyState.right = true;
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                if (!e.repeat) {
+                    sound.init();
+                    requestJump();
+                }
+            }
+            if (e.code === 'KeyF' || e.code === 'KeyZ' || e.code === 'KeyJ' || e.code === 'KeyK' || e.code === 'ControlLeft' || e.code === 'ControlRight') {
+                sound.init();
+                keyState.fire = true;
+            }
+            if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) {
+                togglePause();
+            }
+            syncInput();
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keyState.left = false;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keyState.right = false;
+            if (e.code === 'KeyF' || e.code === 'KeyZ' || e.code === 'KeyJ' || e.code === 'KeyK' || e.code === 'ControlLeft' || e.code === 'ControlRight') {
+                keyState.fire = false;
+            }
+            syncInput();
+        });
+
+        // ربط أزرار اللمس المستمرة (يسار، يمين، إطلاق متواصل)
+        function bindHoldButton(btnEl, stateKey) {
+            const activePointers = new Set();
+
+            const press = (e) => {
+                e.preventDefault();
+                sound.init();
+                activePointers.add(e.pointerId);
+                try { btnEl.setPointerCapture(e.pointerId); } catch (err) {}
+                touchState[stateKey] = true;
+                btnEl.classList.add('is-pressed');
+                syncInput();
+            };
+
+            const release = (e) => {
+                e.preventDefault();
+                activePointers.delete(e.pointerId);
+                if (activePointers.size === 0) {
+                    touchState[stateKey] = false;
+                    btnEl.classList.remove('is-pressed');
+                    syncInput();
+                }
+            };
+
+            btnEl.addEventListener('pointerdown', press);
+            btnEl.addEventListener('pointerup', release);
+            btnEl.addEventListener('pointercancel', release);
+            btnEl.addEventListener('lostpointercapture', release);
+            btnEl.addEventListener('contextmenu', (e) => e.preventDefault());
+        }
+
+        bindHoldButton(document.getElementById('btnLeft'), 'left');
+        bindHoldButton(document.getElementById('btnRight'), 'right');
+        bindHoldButton(document.getElementById('btnFire'), 'fire');
+
+        // ربط زر القفز
+        const btnJump = document.getElementById('btnJump');
+        btnJump.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            sound.init();
+            btnJump.classList.add('is-pressed');
+            requestJump();
+        });
+        const releaseJump = () => btnJump.classList.remove('is-pressed');
+        btnJump.addEventListener('pointerup', releaseJump);
+        btnJump.addEventListener('pointercancel', releaseJump);
+        btnJump.addEventListener('pointerleave', releaseJump);
+        btnJump.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        // زر كتم/تشغيل الصوت بالزاوية (يتحكم بالمؤثرات والموسيقى الخلفية معاً)
+        muteBtn.addEventListener('click', () => {
+            sound.init();
+            sound.toggleMute();
+        });
+
+        /** تفعيل أو إلغاء الإيقاف المؤقت أثناء اللعب */
+        function togglePause(forceState) {
+            const canPause = game.state === 'playing' || game.state === 'boss_intro' || game.state === 'boss_fight';
+            if (!canPause) return;
+
+            game.paused = typeof forceState === 'boolean' ? forceState : !game.paused;
+            if (game.paused) {
+                keyState.left = keyState.right = keyState.fire = false;
+                touchState.left = touchState.right = touchState.fire = false;
+                syncInput();
+                pauseOverlay.classList.remove('hidden');
+                pauseBtn.innerHTML = '<span>▶️</span><span class="hidden sm:inline">متابعة</span>';
+            } else {
+                pauseOverlay.classList.add('hidden');
+                pauseBtn.innerHTML = '<span>⏸️</span><span class="hidden sm:inline">إيقاف</span>';
+            }
+        }
+
+        pauseBtn.addEventListener('click', () => {
+            sound.init();
+            togglePause();
+        });
+
+        resumeBtn.addEventListener('click', () => {
+            sound.init();
+            togglePause(false);
+        });
+
+        pauseRestartBtn.addEventListener('click', () => {
+            togglePause(false);
+            startGame();
+        });
+
+        startBtn.addEventListener('click', () => {
+            startGame();
+        });
+
+        // ===================== 6. حالة اللعبة والكائنات =====================
+        let savedBest = 0;
+        try {
+            savedBest = parseInt(localStorage.getItem('znoud_saluki_best') || '0', 10) || 0;
+        } catch (err) {}
+
+        const game = {
+            state: 'menu', // 'menu' | 'playing' | 'boss_intro' | 'boss_fight' | 'victory' | 'gameover'
+            paused: false,
+            time: 0,
+            score: 0,
+            bestScore: savedBest,
+            kills: 0,
+            bgScroll: 0,
+            screenShake: 0,
+            spawnTimer: 1.0,
+            bossIntroTimer: 0,
+            player: {
+                x: 150,
+                y: GROUND_Y,
+                vx: 0,
+                vy: 0,
+                w: 44,
+                h: 66,
+                facing: 1,       // 1 = يمين، -1 = يسار
+                onGround: true,
+                hp: 5,
+                maxHp: 5,
+                invulnTimer: 0,
+                fireCooldown: 0,
+                fireRate: 0.145, // إطلاق سريع ومتواصل عند الضغط المطوّل
+                recoil: 0,       // ارتداد السلاح
+                gunShake: 0,     // اهتزاز السلاح وقت الإطلاق
+                muzzleFlash: 0,  // وميض نار خفيف من الفوهة
+                runCycle: 0,
+                squashY: 1
+            },
+            bullets: [],
+            enemies: [],
+            enemyProjectiles: [],
+            boss: null,
+            particles: [],
+            floatingTexts: [],
+            confetti: []
+        };
+
+        /** تحديث شريط المعلومات العلوي والقلوب وشريط البوس */
+        function updateHUD() {
+            let heartsHTML = '';
+            for (let i = 0; i < game.player.maxHp; i++) {
+                heartsHTML += i < game.player.hp
+                    ? '<span class="drop-shadow">❤️</span>'
+                    : '<span class="opacity-30 grayscale">🖤</span>';
+            }
+            heartsContainer.innerHTML = heartsHTML;
+
+            const shownKills = Math.min(game.kills, BOSS_TRIGGER_KILLS);
+            killCounter.textContent = game.state === 'boss_fight' || game.state === 'boss_intro'
+                ? '👑 البوس!'
+                : `${shownKills} / ${BOSS_TRIGGER_KILLS}`;
+            scoreDisplay.textContent = game.score;
+
+            if (game.boss && (game.state === 'boss_intro' || game.state === 'boss_fight')) {
+                const hpClamped = Math.max(0, Math.ceil(game.boss.hp));
+                const pct = Math.max(0, (game.boss.hp / game.boss.maxHp) * 100);
+                bossHpFill.style.width = `${pct}%`;
+                bossHpText.textContent = `${hpClamped} / ${game.boss.maxHp}`;
+            }
+        }
+
+        /** بدء أو إعادة تشغيل اللعبة مع تشغيل الموسيقى الخلفية تلقائياً */
+        function startGame() {
+            sound.init();
+            startBackgroundMusic();
+
+            game.state = 'playing';
+            game.paused = false;
+            game.score = 0;
+            game.kills = 0;
+            game.bgScroll = 0;
+            game.screenShake = 0;
+            game.spawnTimer = 0.8;
+            game.bossIntroTimer = 0;
+
+            Object.assign(game.player, {
+                x: 150,
+                y: GROUND_Y,
+                vx: 0,
+                vy: 0,
+                facing: 1,
+                onGround: true,
+                hp: 5,
+                maxHp: 5,
+                invulnTimer: 0,
+                fireCooldown: 0,
+                recoil: 0,
+                gunShake: 0,
+                muzzleFlash: 0,
+                runCycle: 0,
+                squashY: 1
+            });
+
+            game.bullets = [];
+            game.enemies = [];
+            game.enemyProjectiles = [];
+            game.boss = null;
+            game.particles = [];
+            game.floatingTexts = [];
+            game.confetti = [];
+
+            overlayScreen.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            pauseBtn.classList.remove('hidden');
+            pauseBtn.innerHTML = '<span>⏸️</span><span class="hidden sm:inline">إيقاف</span>';
+            bossHud.classList.add('hidden');
+            bossWarningBanner.classList.add('hidden');
+            updateHUD();
+        }
+
+        /** إضافة نص كرتوني طائر مثل "زن!" أو "طارت!" */
+        function spawnFloatingText(x, y, text, color = '#fde047', size = 22, vy = -85, life = 0.55) {
+            game.floatingTexts.push({
+                x, y,
+                vx: (Math.random() - 0.5) * 45,
+                vy,
+                text,
+                color,
+                size,
+                life,
+                maxLife: life,
+                rot: (Math.random() - 0.5) * 0.25
+            });
+        }
+
+        /** إضافة جسيمات انفجار أو غبار أو فتات */
+        function spawnParticles(x, y, color, count = 8, speed = 170, gravityScale = 0.6) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const spd = (0.3 + Math.random() * 0.8) * speed;
+                game.particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd - 40,
+                    size: 3 + Math.random() * 5,
+                    color,
+                    shape: 'circle',
+                    rot: Math.random() * Math.PI * 2,
+                    rotSpeed: (Math.random() - 0.5) * 10,
+                    life: 0.25 + Math.random() * 0.3,
+                    maxLife: 0.55,
+                    gravityScale
+                });
+            }
+        }
+
+        /** انفجار صغير من القشطة البيضاء والفستق الأخضر وفتات الزنود عند إصابة السلوقي */
+        function spawnZnoudImpact(x, y) {
+            const creamColors = ['#ffffff', '#fffbeb', '#fef3c7'];
+            for (let i = 0; i < 7; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const spd = 70 + Math.random() * 145;
+                game.particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd - 55,
+                    size: 4.5 + Math.random() * 4.5,
+                    color: creamColors[i % creamColors.length],
+                    shape: 'cream',
+                    rot: Math.random() * Math.PI * 2,
+                    rotSpeed: (Math.random() - 0.5) * 6,
+                    life: 0.28 + Math.random() * 0.24,
+                    maxLife: 0.52,
+                    gravityScale: 0.55
+                });
+            }
+
+            const pistachioColors = ['#22c55e', '#4ade80', '#16a34a'];
+            for (let i = 0; i < 8; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const spd = 95 + Math.random() * 175;
+                game.particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd - 70,
+                    size: 3 + Math.random() * 3.5,
+                    color: pistachioColors[i % pistachioColors.length],
+                    shape: 'pistachio',
+                    rot: Math.random() * Math.PI * 2,
+                    rotSpeed: (Math.random() - 0.5) * 16,
+                    life: 0.26 + Math.random() * 0.26,
+                    maxLife: 0.52,
+                    gravityScale: 0.72
+                });
+            }
+
+            spawnParticles(x, y, '#f59e0b', 4, 140, 0.65);
+        }
+
+        // ===================== 7. توليد الأعداء والبوس =====================
+        /** توليد سلوقي عادي (عدّاء أو رامي مقذوفات) من يمين الشاشة */
+        function spawnRegularSaluki() {
+            const isThrower = Math.random() < 0.42;
+            const speedBoost = Math.min(game.kills * 5, 75);
+
+            game.enemies.push({
+                type: isThrower ? 'thrower' : 'runner',
+                x: WORLD_WIDTH + 50,
+                y: GROUND_Y,
+                w: 62,
+                h: 54,
+                vx: isThrower ? -(115 + Math.random() * 30) : -(165 + Math.random() * 55 + speedBoost),
+                hp: isThrower ? 3 : 2,
+                maxHp: isThrower ? 3 : 2,
+                stopX: isThrower ? 580 + Math.random() * 270 : 0,
+                throwTimer: 0.9 + Math.random() * 0.9,
+                attackAnim: 0,
+                hitFlash: 0,
+                runPhase: Math.random() * Math.PI * 2,
+                tint: isThrower ? '#a16207' : '#c2813e'
+            });
+        }
+
+        /** إطلاق مقذوف من السلوقي الرامي أو البوس */
+        function spawnEnemyProjectile(x, y, vx, vy, kind = 'bone', radius = 12) {
+            game.enemyProjectiles.push({
+                x, y, vx, vy,
+                kind, // 'bone' | 'slipper' | 'rock'
+                radius,
+                rot: 0,
+                rotSpeed: -9 - Math.random() * 5,
+                useGravity: kind !== 'slipper'
+            });
+        }
+
+        /** بدء مشهد دخول البوس العملاق بعد قتل 15 سلوقي */
+        function triggerBossIntro() {
+            game.state = 'boss_intro';
+            game.bossIntroTimer = 2.4;
+            game.enemies = [];
+            game.enemyProjectiles = [];
+
+            game.boss = {
+                x: WORLD_WIDTH + 140,
+                y: GROUND_Y,
+                w: 158,
+                h: 132,
+                hp: BOSS_MAX_HP,
+                maxHp: BOSS_MAX_HP,
+                state: 'enter', // 'enter' | 'idle' | 'charge_windup' | 'charging' | 'return'
+                stateTimer: 1.3,
+                throwCooldown: 1.4,
+                hitFlash: 0,
+                hitShake: 0, // اهتزاز البوس عند إصابته بزنود الست
+                runPhase: 0,
+                rage: false
+            };
+
+            bossWarningBanner.classList.remove('hidden');
+            bossHud.classList.remove('hidden');
+            sound.playBossWarning();
+            updateHUD();
+        }
+
+        // ===================== 8. منطق التحديث والفيزياء =====================
+        function update(dt) {
+            if (game.paused) return;
+
+            game.time += dt;
+
+            if (game.state === 'victory') {
+                for (const c of game.confetti) {
+                    c.x += c.vx * dt;
+                    c.y += c.vy * dt;
+                    c.rot += c.rotSpeed * dt;
+                    if (c.y > WORLD_HEIGHT + 20) {
+                        c.y = -20;
+                        c.x = Math.random() * WORLD_WIDTH;
+                    }
+                }
+                return;
+            }
+
+            if (game.state === 'menu' || game.state === 'gameover') {
+                game.bgScroll += 35 * dt;
+                return;
+            }
+
+            if (game.screenShake > 0) {
+                game.screenShake = Math.max(0, game.screenShake - dt * 28);
+            }
+
+            updatePlayer(dt);
+            updateBullets(dt);
+            updateEnemyProjectiles(dt);
+            updateEffects(dt);
+
+            if (game.state === 'playing') {
+                updateRegularEnemies(dt);
+            } else if (game.state === 'boss_intro') {
+                updateBossIntro(dt);
+            } else if (game.state === 'boss_fight') {
+                updateBossFight(dt);
+            }
+        }
+
+        /** تحديث حركة اللاعب والقفز وإطلاق النار */
+        function updatePlayer(dt) {
+            const p = game.player;
+            const moveSpeed = 315;
+
+            if (input.left && !input.right) {
+                p.vx = -moveSpeed;
+                p.facing = -1;
+            } else if (input.right && !input.left) {
+                p.vx = moveSpeed;
+                p.facing = 1;
+            } else {
+                p.vx *= 0.72;
+                if (Math.abs(p.vx) < 8) p.vx = 0;
+            }
+
+            game.bgScroll += (32 + p.vx * 0.25) * dt;
+
+            if (input.jumpRequested) {
+                input.jumpRequested = false;
+                if (p.onGround) {
+                    p.vy = -705;
+                    p.onGround = false;
+                    p.squashY = 1.18;
+                    sound.playJump();
+                    spawnParticles(p.x, GROUND_Y, '#cbd5e1', 5, 110, 0.4);
+                }
+            }
+
+            p.vy += GRAVITY * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+
+            p.x = Math.max(36, Math.min(WORLD_WIDTH - 36, p.x));
+
+            if (p.y >= GROUND_Y) {
+                if (!p.onGround) {
+                    p.squashY = 0.84;
+                    spawnParticles(p.x, GROUND_Y, '#cbd5e1', 5, 100, 0.4);
+                }
+                p.y = GROUND_Y;
+                p.vy = 0;
+                p.onGround = true;
+            }
+
+            p.squashY += (1 - p.squashY) * Math.min(1, dt * 14);
+
+            if (p.onGround && Math.abs(p.vx) > 20) {
+                p.runCycle += dt * 15;
+            } else {
+                p.runCycle = 0;
+            }
+
+            if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+            if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 55);
+            if (p.gunShake > 0) p.gunShake = Math.max(0, p.gunShake - dt);
+            if (p.muzzleFlash > 0) p.muzzleFlash = Math.max(0, p.muzzleFlash - dt);
+
+            if (p.fireCooldown > 0) p.fireCooldown -= dt;
+            if (input.fire && p.fireCooldown <= 0) {
+                fireZnoudElSit();
+            }
+        }
+
+        /** إطلاق أصابع زنود الست من سلاح الكلاشنكوف مع صوت وكلمة "زن!" */
+        function fireZnoudElSit() {
+            const p = game.player;
+            p.fireCooldown = p.fireRate;
+            p.recoil = 11;
+            p.gunShake = 0.13;
+            p.muzzleFlash = 0.085;
+
+            const muzzleX = p.x + p.facing * 46;
+            const muzzleY = p.y - 38;
+
+            game.bullets.push({
+                x: muzzleX,
+                y: muzzleY + (Math.random() - 0.5) * 5,
+                vx: p.facing * 790,
+                vy: (Math.random() - 0.5) * 28,
+                w: 32,
+                h: 14,
+                facing: p.facing,
+                rot: Math.random() * Math.PI * 2,
+                rotSpeed: p.facing * (15 + Math.random() * 6)
+            });
+
+            sound.playZan();
+
+            spawnFloatingText(
+                muzzleX + p.facing * 10,
+                muzzleY - 12,
+                'زن!',
+                '#fde047',
+                19 + Math.floor(Math.random() * 5),
+                -75 - Math.random() * 30,
+                0.42
+            );
+        }
+
+        /** فحص تقاطع مستطيلين (AABB) */
+        function rectOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+            return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+        }
+
+        /** تحديث طلقات زنود الست وفحص الإصابات */
+        function updateBullets(dt) {
+            for (let i = game.bullets.length - 1; i >= 0; i--) {
+                const b = game.bullets[i];
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+                b.rot += b.rotSpeed * dt;
+
+                if (b.x < -50 || b.x > WORLD_WIDTH + 50) {
+                    game.bullets.splice(i, 1);
+                    continue;
+                }
+
+                let hit = false;
+
+                // فحص الإصابة مع السلوقي العادي
+                for (let j = game.enemies.length - 1; j >= 0; j--) {
+                    const e = game.enemies[j];
+                    if (rectOverlap(b.x - 16, b.y - 8, 32, 16, e.x - e.w / 2, e.y - e.h, e.w, e.h)) {
+                        e.hp -= 1;
+                        e.hitFlash = 0.12;
+                        e.x += b.facing * 10;
+                        hit = true;
+                        sound.playHit();
+                        spawnZnoudImpact(b.x, b.y);
+
+                        if (e.hp <= 0) {
+                            defeatRegularEnemy(j);
+                        }
+                        break;
+                    }
+                }
+
+                // فحص الإصابة مع البوس العملاق وتفعيل تأثير اهتزازه
+                if (!hit && game.boss && game.state === 'boss_fight') {
+                    const boss = game.boss;
+                    if (rectOverlap(b.x - 16, b.y - 8, 32, 16, boss.x - boss.w / 2, boss.y - boss.h, boss.w, boss.h)) {
+                        boss.hp -= 1;
+                        boss.hitFlash = 0.1;
+                        boss.hitShake = 0.22; // اهتزاز قوي وواضح للبوس عند الضربة
+                        hit = true;
+                        game.score += 15;
+                        sound.playHit();
+                        spawnZnoudImpact(b.x, b.y);
+                        updateHUD();
+
+                        if (boss.hp <= 0) {
+                            defeatBoss();
+                        }
+                    }
+                }
+
+                if (hit) {
+                    game.bullets.splice(i, 1);
+                }
+            }
+        }
+
+        /** القضاء على سلوقي عادي وتحديث العداد */
+        function defeatRegularEnemy(index) {
+            const e = game.enemies[index];
+            game.enemies.splice(index, 1);
+            game.kills += 1;
+            game.score += e.type === 'thrower' ? 150 : 100;
+
+            sound.playEnemyDown();
+            spawnZnoudImpact(e.x, e.y - e.h / 2);
+            spawnParticles(e.x, e.y - e.h / 2, '#f97316', 10, 220, 0.7);
+
+            const funnyWords = ['طارت!', 'زنودية!', 'اخ!', 'بوم!'];
+            const word = funnyWords[Math.floor(Math.random() * funnyWords.length)];
+            spawnFloatingText(e.x, e.y - e.h - 10, word, '#4ade80', 22, -90, 0.65);
+
+            updateHUD();
+
+            if (game.kills >= BOSS_TRIGGER_KILLS) {
+                triggerBossIntro();
+            }
+        }
+
+        /** تحديث الأعداء العاديين (عدّائين ورامين) */
+        function updateRegularEnemies(dt) {
+            game.spawnTimer -= dt;
+            if (game.spawnTimer <= 0 && game.enemies.length < 5) {
+                spawnRegularSaluki();
+                const baseDelay = Math.max(0.75, 1.55 - game.kills * 0.045);
+                game.spawnTimer = baseDelay + Math.random() * 0.45;
+            }
+
+            const p = game.player;
+            for (let i = game.enemies.length - 1; i >= 0; i--) {
+                const e = game.enemies[i];
+                if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
+                if (e.attackAnim > 0) e.attackAnim = Math.max(0, e.attackAnim - dt);
+
+                if (e.type === 'runner') {
+                    e.x += e.vx * dt;
+                    e.runPhase += dt * 16;
+                } else {
+                    if (e.x > e.stopX) {
+                        e.x += e.vx * dt;
+                        e.runPhase += dt * 12;
+                    } else {
+                        e.runPhase += dt * 5;
+                        e.throwTimer -= dt;
+                        if (e.throwTimer <= 0) {
+                            e.throwTimer = 1.65 + Math.random() * 0.6;
+                            e.attackAnim = 0.3;
+                            const isSlipper = Math.random() < 0.45;
+                            if (isSlipper) {
+                                spawnEnemyProjectile(e.x - 24, e.y - 30, -350, 0, 'slipper', 13);
+                            } else {
+                                spawnEnemyProjectile(e.x - 24, e.y - 34, -300 - Math.random() * 70, -340, 'bone', 12);
+                            }
+                            spawnFloatingText(e.x - 10, e.y - 58, 'هاو!', '#fca5a5', 16, -60, 0.45);
+                        }
+                    }
+                }
+
+                if (e.x < -90) {
+                    game.enemies.splice(i, 1);
+                    continue;
+                }
+
+                if (rectOverlap(p.x - 18, p.y - 56, 36, 54, e.x - e.w / 2 + 6, e.y - e.h + 6, e.w - 12, e.h - 6)) {
+                    damagePlayer(e.x);
+                }
+            }
+        }
+
+        /** تحديث مشهد دخول البوس */
+        function updateBossIntro(dt) {
+            const boss = game.boss;
+            if (!boss) return;
+
+            boss.runPhase += dt * 8;
+            if (boss.x > WORLD_WIDTH - 155) {
+                boss.x -= 130 * dt;
+            }
+
+            game.bossIntroTimer -= dt;
+            if (game.bossIntroTimer <= 0) {
+                game.state = 'boss_fight';
+                boss.state = 'idle';
+                boss.stateTimer = 1.2;
+                bossWarningBanner.classList.add('hidden');
+            }
+        }
+
+        /** تحديث معركة البوس العملاق وهجماته السريعة */
+        function updateBossFight(dt) {
+            const boss = game.boss;
+            const p = game.player;
+            if (!boss) return;
+
+            if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
+            if (boss.hitShake > 0) boss.hitShake = Math.max(0, boss.hitShake - dt);
+
+            if (!boss.rage && boss.hp <= boss.maxHp * 0.5) {
+                boss.rage = true;
+                game.screenShake = 12;
+                spawnFloatingText(boss.x, boss.y - boss.h - 18, 'غضب السلوقي! 😡', '#f87171', 26, -70, 1.1);
+                sound.playBossWarning();
+            }
+
+            const speedMult = boss.rage ? 1.32 : 1.0;
+
+            if (boss.state === 'idle') {
+                boss.runPhase += dt * 6 * speedMult;
+                boss.x += Math.sin(game.time * 2.5) * 45 * dt;
+                boss.x = Math.max(WORLD_WIDTH - 245, Math.min(WORLD_WIDTH - 115, boss.x));
+
+                boss.throwCooldown -= dt * speedMult;
+                if (boss.throwCooldown <= 0) {
+                    boss.throwCooldown = boss.rage ? 1.05 : 1.38;
+                    const count = boss.rage ? 2 : 1;
+                    for (let k = 0; k < count; k++) {
+                        const kind = Math.random() < 0.5 ? 'slipper' : 'rock';
+                        if (kind === 'slipper') {
+                            spawnEnemyProjectile(
+                                boss.x - 68,
+                                boss.y - 34 - k * 34,
+                                -(430 + k * 75) * speedMult,
+                                0,
+                                'slipper',
+                                16
+                            );
+                        } else {
+                            spawnEnemyProjectile(
+                                boss.x - 68,
+                                boss.y - 78,
+                                -(340 + k * 110) * speedMult,
+                                -(320 + k * 120),
+                                'rock',
+                                15
+                            );
+                        }
+                    }
+                    spawnFloatingText(boss.x - 40, boss.y - boss.h - 10, 'هوووف!', '#fb923c', 22, -70, 0.5);
+                }
+
+                boss.stateTimer -= dt;
+                if (boss.stateTimer <= 0) {
+                    boss.state = 'charge_windup';
+                    boss.stateTimer = boss.rage ? 0.6 : 0.8;
+                    spawnFloatingText(boss.x - 20, boss.y - boss.h - 15, 'جايك!! 💨', '#fde047', 24, -65, 0.7);
+                }
+            } else if (boss.state === 'charge_windup') {
+                boss.x = Math.min(WORLD_WIDTH - 95, boss.x + 70 * dt);
+                boss.runPhase += dt * 18;
+                boss.stateTimer -= dt;
+                if (boss.stateTimer <= 0) {
+                    boss.state = 'charging';
+                    game.screenShake = 8;
+                }
+            } else if (boss.state === 'charging') {
+                boss.x -= 520 * speedMult * dt;
+                boss.runPhase += dt * 24;
+                if (Math.random() < 0.4) {
+                    spawnParticles(boss.x + 50, GROUND_Y, '#cbd5e1', 1, 90, 0.3);
+                }
+                if (boss.x <= 125) {
+                    boss.state = 'return';
+                }
+            } else if (boss.state === 'return') {
+                boss.x += 350 * speedMult * dt;
+                boss.runPhase += dt * 15;
+                if (boss.x >= WORLD_WIDTH - 155) {
+                    boss.x = WORLD_WIDTH - 155;
+                    boss.state = 'idle';
+                    boss.stateTimer = boss.rage ? 2.4 : 3.1;
+                }
+            }
+
+            if (rectOverlap(p.x - 18, p.y - 56, 36, 54, boss.x - boss.w / 2 + 18, boss.y - boss.h + 18, boss.w - 36, boss.h - 18)) {
+                damagePlayer(boss.x);
+            }
+        }
+
+        /** القضاء على البوس وإعلان الفوز */
+        function defeatBoss() {
+            const boss = game.boss;
+            if (!boss) return;
+
+            game.score += 1000;
+            game.screenShake = 18;
+            sound.playVictory();
+            spawnZnoudImpact(boss.x, boss.y - boss.h / 2);
+            spawnZnoudImpact(boss.x - 35, boss.y - boss.h / 2 - 20);
+            spawnZnoudImpact(boss.x + 35, boss.y - boss.h / 2 + 15);
+            spawnParticles(boss.x, boss.y - boss.h / 2, '#fbbf24', 28, 300, 0.5);
+            game.boss = null;
+            updateHUD();
+            endGame(true);
+        }
+
+        /** تحديث مقذوفات الأعداء والبوس */
+        function updateEnemyProjectiles(dt) {
+            const p = game.player;
+            for (let i = game.enemyProjectiles.length - 1; i >= 0; i--) {
+                const pr = game.enemyProjectiles[i];
+                if (pr.useGravity) {
+                    pr.vy += GRAVITY * 0.58 * dt;
+                }
+                pr.x += pr.vx * dt;
+                pr.y += pr.vy * dt;
+                pr.rot += pr.rotSpeed * dt;
+
+                if (pr.y > GROUND_Y + 6 || pr.x < -60 || pr.x > WORLD_WIDTH + 60) {
+                    if (pr.y > GROUND_Y + 6) {
+                        spawnParticles(pr.x, GROUND_Y, '#cbd5e1', 4, 110, 0.5);
+                    }
+                    game.enemyProjectiles.splice(i, 1);
+                    continue;
+                }
+
+                if (rectOverlap(
+                    p.x - 16, p.y - 56, 32, 54,
+                    pr.x - pr.radius, pr.y - pr.radius, pr.radius * 2, pr.radius * 2
+                )) {
+                    game.enemyProjectiles.splice(i, 1);
+                    damagePlayer(pr.x);
+                }
+            }
+        }
+
+        /** إنقاص قلب من اللاعب مع فترة حصانة قصيرة وارتداد */
+        function damagePlayer(sourceX) {
+            const p = game.player;
+            if (p.invulnTimer > 0) return;
+
+            p.hp -= 1;
+            p.invulnTimer = 1.25;
+            p.vy = -340;
+            p.vx = p.x < sourceX ? -240 : 240;
+            p.onGround = false;
+            game.screenShake = 11;
+
+            sound.playHurt();
+            spawnParticles(p.x, p.y - 34, '#ef4444', 10, 190, 0.6);
+            spawnFloatingText(p.x, p.y - 72, 'آخ! 💥', '#f87171', 24, -85, 0.65);
+            updateHUD();
+
+            if (p.hp <= 0) {
+                endGame(false);
+            }
+        }
+
+        /** تحديث الجسيمات والنصوص الكرتونية الطائرة */
+        function updateEffects(dt) {
+            for (let i = game.particles.length - 1; i >= 0; i--) {
+                const pt = game.particles[i];
+                pt.vy += GRAVITY * pt.gravityScale * dt;
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                if (pt.rotSpeed) pt.rot += pt.rotSpeed * dt;
+                pt.life -= dt;
+                if (pt.life <= 0) game.particles.splice(i, 1);
+            }
+
+            for (let i = game.floatingTexts.length - 1; i >= 0; i--) {
+                const ft = game.floatingTexts[i];
+                ft.x += ft.vx * dt;
+                ft.y += ft.vy * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) game.floatingTexts.splice(i, 1);
+            }
+        }
+
+        /** إنهاء اللعبة وعرض شاشة الفوز أو الخسارة بالنصوص المطلوبة */
+        function endGame(isVictory) {
+            game.state = isVictory ? 'victory' : 'gameover';
+            game.paused = false;
+
+            if (game.score > game.bestScore) {
+                game.bestScore = game.score;
+                try {
+                    localStorage.setItem('znoud_saluki_best', String(game.bestScore));
+                } catch (err) {}
+            }
+
+            pauseBtn.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            bossHud.classList.add('hidden');
+            bossWarningBanner.classList.add('hidden');
+            overlayStats.classList.remove('hidden');
+            finalScoreEl.textContent = game.score;
+            bestScoreEl.textContent = game.bestScore;
+
+            if (isVictory) {
+                overlayBadge.textContent = 'انتصار ساحق! 🏆🥐';
+                overlayBadge.className = 'inline-block px-3.5 py-1 rounded-full bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm mb-2 border-2 border-[#1b1725]';
+                overlayTitle.textContent = 'بطل الزنود! هزمت البوس';
+                overlayTitle.className = 'title-float comic-text text-2xl sm:text-4xl font-black text-emerald-300 mb-2';
+                overlayDesc.textContent = 'زنود الست أثبتت جدارتها! صفيت السلوقي وهزمت البوس العملاق بجدارة، جاهز تجيب رقم أعلى؟';
+                startBtn.textContent = 'إعادة اللعب';
+
+                const colors = ['#ffbe0b', '#fb5607', '#ff006e', '#8338ec', '#3a86ff', '#4ade80'];
+                for (let i = 0; i < 65; i++) {
+                    game.confetti.push({
+                        x: Math.random() * WORLD_WIDTH,
+                        y: Math.random() * WORLD_HEIGHT - WORLD_HEIGHT,
+                        vx: (Math.random() - 0.5) * 80,
+                        vy: 110 + Math.random() * 140,
+                        w: 8 + Math.random() * 8,
+                        h: 5 + Math.random() * 6,
+                        color: colors[i % colors.length],
+                        rot: Math.random() * Math.PI * 2,
+                        rotSpeed: (Math.random() - 0.5) * 8
+                    });
+                }
+            } else {
+                sound.playGameOver();
+                overlayBadge.textContent = 'أووف! خلصت القلوب 💀';
+                overlayBadge.className = 'inline-block px-3.5 py-1 rounded-full bg-red-500 text-white font-black text-xs sm:text-sm mb-2 border-2 border-[#1b1725]';
+                overlayTitle.textContent = 'عضّك السلوقي! حاول مرة ثانية';
+                overlayTitle.className = 'title-float comic-text text-2xl sm:text-3xl font-black text-red-400 mb-2';
+                overlayDesc.textContent = 'السلوقي قدروا يغلبوك هالمرة! لا تستسلم، ارجع وخلّي الكلاشنكوف يمطرهم زنود الست!';
+                startBtn.textContent = 'إعادة اللعب';
+            }
+
+            overlayScreen.classList.remove('hidden');
+        }
+
+        // ===================== 9. دوال الرسم الكرتوني والصور المخصصة =====================
+        /**
+         * دالة مساعدة لرسم صورة داخل إطار كرتوني مقوّس مع الحفاظ على التناسب (Cover Crop)
+         * حتى لا تتشوه صورة saluki.png أو boss.png مهما كانت أبعادها
+         */
+        function drawRoundedCoverImage(img, x, y, w, h, radius, borderColor, borderWidth, hitFlash) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, radius);
+            ctx.save();
+            ctx.clip();
+
+            const imgRatio = img.naturalWidth / img.naturalHeight;
+            const boxRatio = w / h;
+            let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+
+            if (imgRatio > boxRatio) {
+                sw = img.naturalHeight * boxRatio;
+                sx = (img.naturalWidth - sw) / 2;
+            } else {
+                sh = img.naturalWidth / boxRatio;
+                sy = (img.naturalHeight - sh) / 2;
+            }
+
+            ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+
+            // وميض أبيض خفيف عند الإصابة
+            if (hitFlash) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+                ctx.fillRect(x, y, w, h);
+            }
+            ctx.restore();
+
+            // إطار كرتوني أنيق حول الصورة
+            ctx.strokeStyle = borderColor;
+            ctx.lineWidth = borderWidth;
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, radius);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function render() {
+            ctx.save();
+            const scaleX = canvas.width / WORLD_WIDTH;
+            const scaleY = canvas.height / WORLD_HEIGHT;
+            ctx.scale(scaleX, scaleY);
+
+            if (game.screenShake > 0) {
+                const sx = (Math.random() - 0.5) * game.screenShake;
+                const sy = (Math.random() - 0.5) * game.screenShake;
+                ctx.translate(sx, sy);
+            }
+
+            // 1. رسم خلفية الشارع الكرتوني
+            drawBackground();
+
+            // 2. رسم الأعداء العاديين (صورة saluki.png أو البديل الكرتوني)
+            for (const e of game.enemies) {
+                drawSaluki(e);
+            }
+
+            // 3. رسم البوس العملاق (صورة boss.png أو البديل الكرتوني)
+            if (game.boss) {
+                drawBossSaluki(game.boss);
+            }
+
+            // 4. رسم اللاعب الكرتوني وسلاح الكلاشنكوف
+            drawPlayer();
+
+            // 5. رسم طلقات أصابع زنود الست (صورة znoud.png أو البديل الكرتوني)
+            for (const b of game.bullets) {
+                drawZnoudBullet(b);
+            }
+
+            // 6. رسم مقذوفات الأعداء والبوس
+            for (const pr of game.enemyProjectiles) {
+                drawEnemyProjectile(pr);
+            }
+
+            // 7. رسم الجسيمات (القشطة البيضاء وشظايا الفستق الأخضر)
+            for (const pt of game.particles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+                ctx.translate(pt.x, pt.y);
+                ctx.rotate(pt.rot || 0);
+                ctx.fillStyle = pt.color;
+                ctx.strokeStyle = '#1b1725';
+                ctx.lineWidth = 1.4;
+
+                if (pt.shape === 'pistachio') {
+                    ctx.beginPath();
+                    ctx.roundRect(-pt.size, -pt.size * 0.65, pt.size * 2, pt.size * 1.3, 2);
+                    ctx.fill();
+                    ctx.stroke();
+                } else if (pt.shape === 'cream') {
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, pt.size * 1.25, pt.size * 0.85, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, pt.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // 8. رسم الكلمات الكرتونية الطائرة ("زن!" و"طارت!")
+            for (const ft of game.floatingTexts) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+                ctx.translate(ft.x, ft.y);
+                ctx.rotate(ft.rot);
+                ctx.font = `900 ${ft.size}px Cairo, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.lineWidth = 4.5;
+                ctx.strokeStyle = '#1b1725';
+                ctx.strokeText(ft.text, 0, 0);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, 0, 0);
+                ctx.restore();
+            }
+
+            // 9. رسم قصاصات الاحتفال عند الفوز
+            if (game.state === 'victory') {
+                for (const c of game.confetti) {
+                    ctx.save();
+                    ctx.translate(c.x, c.y);
+                    ctx.rotate(c.rot);
+                    ctx.fillStyle = c.color;
+                    ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+                    ctx.restore();
+                }
+            }
+
+            ctx.restore();
+        }
+
+        /** رسم خلفية الشارع الكرتوني (سماء، شمس، غيوم، محلات، نخل، أعمدة إنارة، رصيف وأسفلت) */
+        function drawBackground() {
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+            skyGrad.addColorStop(0, '#38bdf8');
+            skyGrad.addColorStop(0.65, '#7dd3fc');
+            skyGrad.addColorStop(1, '#fef3c7');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, WORLD_WIDTH, GROUND_Y);
+
+            // الشمس الكرتونية
+            ctx.save();
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
+            ctx.beginPath();
+            ctx.arc(845, 76, 56, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fde047';
+            ctx.strokeStyle = '#1b1725';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(845, 76, 36, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            // غيوم كرتونية متحركة ببطء
+            const cloudOffset = ((game.bgScroll * 0.14) % 360 + 360) % 360;
+            for (let cx = -360; cx <= WORLD_WIDTH + 360; cx += 360) {
+                drawCloud(cx - cloudOffset + 90, 72, 1.0);
+                drawCloud(cx - cloudOffset + 250, 118, 0.78);
+            }
+
+            // مباني ومحلات شارع كرتوني في الخلفية
+            const cityOffset = ((game.bgScroll * 0.32) % 520 + 520) % 520;
+            for (let bx = -520; bx <= WORLD_WIDTH + 520; bx += 520) {
+                drawCartoonStreetBlock(bx - cityOffset, GROUND_Y);
+            }
+
+            // نخلات وأعمدة إنارة على رصيف الشارع الكرتوني
+            const streetPropOffset = ((game.bgScroll * 0.58) % 340 + 340) % 340;
+            for (let px = -340; px <= WORLD_WIDTH + 340; px += 340) {
+                drawCartoonPalm(px - streetPropOffset + 85, GROUND_Y - 12);
+                drawStreetLamp(px - streetPropOffset + 255, GROUND_Y - 12);
+            }
+
+            // الرصيف الكرتوني المرتفع
+            ctx.fillStyle = '#d6d3d1';
+            ctx.fillRect(0, GROUND_Y - 14, WORLD_WIDTH, 16);
+            ctx.strokeStyle = '#1b1725';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, GROUND_Y - 14);
+            ctx.lineTo(WORLD_WIDTH, GROUND_Y - 14);
+            ctx.stroke();
+
+            // حافة الرصيف المخططة (أصفر وأسود)
+            const tileOffset = ((game.bgScroll) % 80 + 80) % 80;
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(0, GROUND_Y, WORLD_WIDTH, 14);
+            ctx.fillStyle = '#1b1725';
+            for (let tx = -80; tx <= WORLD_WIDTH + 80; tx += 80) {
+                ctx.fillRect(tx - tileOffset, GROUND_Y + 2, 36, 10);
+            }
+            ctx.strokeStyle = '#1b1725';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(0, GROUND_Y);
+            ctx.lineTo(WORLD_WIDTH, GROUND_Y);
+            ctx.moveTo(0, GROUND_Y + 14);
+            ctx.lineTo(WORLD_WIDTH, GROUND_Y + 14);
+            ctx.stroke();
+
+            // أسفلت الشارع الكرتوني
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(0, GROUND_Y + 14, WORLD_WIDTH, WORLD_HEIGHT - GROUND_Y - 14);
+
+            // خطوط الشارع المتقطعة البيضاء
+            ctx.fillStyle = '#f8fafc';
+            for (let tx = -80; tx <= WORLD_WIDTH + 80; tx += 110) {
+                ctx.beginPath();
+                ctx.roundRect(tx - tileOffset, GROUND_Y + 42, 56, 8, 4);
+                ctx.fill();
+            }
+        }
+
+        /** رسم غيمة كرتونية */
+        function drawCloud(x, y, s) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(s, s);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.beginPath();
+            ctx.arc(0, 0, 22, 0, Math.PI * 2);
+            ctx.arc(24, -8, 26, 0, Math.PI * 2);
+            ctx.arc(52, 0, 20, 0, Math.PI * 2);
+            ctx.arc(24, 10, 22, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        /** رسم مجموعة مباني ومحلات شارع كرتوني (بضمنها محل زنود الست!) */
+        function drawCartoonStreetBlock(startX, groundY) {
+            const baseY = groundY - 14;
+            ctx.save();
+            ctx.strokeStyle = '#1b1725';
+            ctx.lineWidth = 3;
+            ctx.lineJoin = 'round';
+
+            // 1. محل حلويات "زنود الست" بمظلة مخططة
+            const shopX = startX + 20;
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(shopX, baseY - 120, 145, 120);
+            ctx.strokeRect(shopX, baseY - 120, 145, 120);
+
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.roundRect(shopX + 10, baseY - 144, 125, 28, 6);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fffbeb';
+            ctx.font = '900 14px Cairo, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('حلويات زنود الست', shopX + 72, baseY - 130);
+
+            for (let i = 0; i < 6; i++) {
+                ctx.fillStyle = i % 2 === 0 ? '#f97316' : '#ffffff';
+                ctx.fillRect(shopX - 4 + i * 25.5, baseY - 94, 25.5, 16);
+                ctx.strokeRect(shopX - 4 + i * 25.5, baseY - 94, 25.5, 16);
+            }
+
+            ctx.fillStyle = '#bae6fd';
+            ctx.fillRect(shopX + 14, baseY - 68, 68, 46);
+            ctx.strokeRect(shopX + 14, baseY - 68, 68, 46);
+            ctx.fillStyle = '#92400e';
+            ctx.fillRect(shopX + 94, baseY - 68, 36, 68);
+            ctx.strokeRect(shopX + 94, baseY - 68, 36, 68);
+
+            // 2. عمارة كرتونية سكنية باللون المشمشي
+            const b2X = startX + 185;
+            ctx.fillStyle = '#fdba74';
+            ctx.fillRect(b2X, baseY - 175, 130, 175);
+            ctx.strokeRect(b2X, baseY - 175, 130, 175);
+            ctx.fillStyle = '#ea580c';
+            ctx.fillRect(b2X - 5, baseY - 185, 140, 12);
+            ctx.strokeRect(b2X - 5, baseY - 185, 140, 12);
+            ctx.fillStyle = '#7dd3fc';
+            for (let row = 0; row < 3; row++) {
+                for (let col = 0; col < 2; col++) {
+                    const wx = b2X + 18 + col * 58;
+                    const wy = baseY - 155 + row * 46;
+                    ctx.fillRect(wx, wy, 36, 26);
+                    ctx.strokeRect(wx, wy, 36, 26);
+                }
+            }
+
+            // 3. مبنى كرتوني ثالث أزرق فاتح (مقهى/دكان الحارة)
+            const b3X = startX + 335;
+            ctx.fillStyle = '#a5f3fc';
+            ctx.fillRect(b3X, baseY - 135, 150, 135);
+            ctx.strokeRect(b3X, baseY - 135, 150, 135);
+            ctx.fillStyle = '#cbd5e1';
+            ctx.beginPath();
+            ctx.roundRect(b3X + 95, baseY - 165, 34, 30, 5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fef9c3';
+            for (let col = 0; col < 3; col++) {
+                const wx = b3X + 16 + col * 44;
+                ctx.beginPath();
+                ctx.roundRect(wx, baseY - 110, 28, 36, [12, 12, 2, 2]);
+                ctx.fill();
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#0ea5e9';
+            ctx.fillRect(b3X + 52, baseY - 56, 46, 56);
+            ctx.strokeRect(b3X + 52, baseY - 56, 46, 56);
+
+            ctx.restore();
+        }
+
+        /** رسم نخلة كرتونية بسيطة على جانب الشارع */
+        function drawCartoonPalm(x, groundY) {
+            ctx.save();
+            ctx.translate(x, groundY);
+            ctx.strokeStyle = '#1b1725';
+            ctx.lineWidth = 3;
+
+            ctx.fillStyle = '#92400e';
+            ctx.beginPath();
+            ctx.moveTo(-7, 0);
+            ctx.quadraticCurveTo(-2, -48, 4, -92);
+            ctx.lineTo(13, -92);
+            ctx.quadraticCurveTo(8, -48, 6, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#22c55e';
+            const fronds = [-2.5, -1.7, -0.8, 0.1, 0.9];
+            for (const ang of fronds) {
+                ctx.save();
+                ctx.translate(8, -92);
+                ctx.rotate(ang);
+                ctx.beginPath();
+                ctx.ellipse(24, 0, 26, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+            ctx.restore();
+        }
+
+        /** رسم عمود إنارة شارع كرتوني */
+        function drawStreetLamp(x, groundY) {
+            ctx.save();
+            ctx.translate(x, groundY);
+            ctx.strokeStyle = '#1b1725';
+            ctx.lineWidth = 3;
+
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(-4, -120, 8, 120);
+            ctx.strokeRect(-4, -120, 8, 120);
+
+            ctx.beginPath();
+            ctx.moveTo(0, -118);
+            ctx.quadraticCurveTo(18, -130, 26, -112);
+            ctx.stroke();
+
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(26, -108, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
+            ctx.beginPath();
+            ctx.arc(26, -108, 22, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        /** رسم اللاعب الكرتوني بأنيميشن الركض والقفز وسلاح الكلاشنكوف المهتز */
+        function drawPlayer() {
+            const p = game.player;
+
+            if (p.invulnTimer > 0 && Math.floor(p.invulnTimer * 16) % 2 === 0) {
+                return;
+            }
+
+            ctx.save();
+
+            const groundDist = Math.max(0, GROUND_Y - p.y);
+            const shadowScale = Math.max(0.35, 1 - groundDist / 260);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(p.x, GROUND_Y + 4, 22 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.translate(p.x, p.y);
+            ctx.scale(p.facing * (2 - p.squashY), p.squashY);
+
+            const legSwing = p.onGround ? Math.sin(p.runCycle) * 14 : 11;
+            const bodyBob = p.onGround && Math.abs(p.vx) > 20 ? Math.abs(Math.sin(p.runCycle)) * -4 : 0;
+
+            ctx.strokeStyle = '#1b1725';
+            ctx.lineWidth = 3;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+
+            // 1. الأرجل المتحركة بالركض والقفز
+            ctx.save();
+            ctx.translate(-5, -20 + bodyBob);
+            ctx.rotate((-legSwing * Math.PI) / 180 * 2.2);
+            ctx.fillStyle = '#1e3a8a';
+            ctx.beginPath();
+            ctx.roundRect(-6, 0, 12, 18, 5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.roundRect(-6, 13, 17, 8, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(6, -20 + bodyBob);
+            ctx.rotate((legSwing * Math.PI) / 180 * 2.2);
+            ctx.fillStyle = '#2563eb';
+            ctx.beginPath();
+            ctx.roundRect(-6, 0, 12, 18, 5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.roundRect(-6, 13, 17, 8, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            // 2. الجذع (قميص بطل الزنود)
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.roundRect(-16, -50 + bodyBob, 32, 33, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#1b1725';
+            ctx.fillRect(-15, -24 + bodyBob, 30, 6);
+
+            // 3. الرأس الكرتوني بتعابير حماسية وعصابة رأس
+            ctx.save();
+            ctx.translate(0, -64 + bodyBob);
+            ctx.fillStyle = '#fed7aa';
+            ctx.beginPath();
+            ctx.arc(0, 0, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.roundRect(-18, -12, 36, 8, 3);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-17, -8);
+            ctx.lineTo(-29, -13 + Math.sin(game.time * 14) * 3);
+            ctx.lineTo(-27, -4 + Math.sin(game.time * 14) * 3);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(5, -1, 4.5, 0, Math.PI * 2);
+            ctx.arc(13, -1, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#1b1725';
+            ctx.beginPath();
+            ctx.arc(6.5, -1, 2, 0, Math.PI * 2);
+            ctx.arc(14.5, -1, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(1, -7);
+            ctx.lineTo(16, -5);
+            ctx.stroke();
+
+            ctx.fillStyle = '#1b1725';
+            ctx.beginPath();
+            ctx.arc(8, 7, 4.5, 0, Math.PI);
+            ctx.fill();
+            ctx.restore();
+
+            // 4. سلاح الكلاشنكوف (AK-47) مع ارتداد واهتزاز الإطلاق
+            ctx.save();
+            const shakeX = p.gunShake > 0 ? (Math.random() - 0.5) * 4.5 : 0;
+            const shakeY = p.gunShake > 0 ? (Math.random() - 0.5) * 4.5 : 0;
+            ctx.translate(4 - p.recoil + shakeX, -39 + bodyBob + shakeY);
+            ctx.rotate(-p.recoil * 0.018 + (p.gunShake > 0 ? (Math.random() - 0.5) * 0.07 : 0));
+
+            ctx.fillStyle = '#92400e';
+            ctx.beginPath();
+            ctx.moveTo(-22, -2);
+            ctx.lineTo(-6, -4);
+            ctx.lineTo(-6, 6);
+            ctx.lineTo(-22, 10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.roundRect(-6, -6, 30, 11, 3);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.moveTo(8, 5);
+            ctx.quadraticCurveTo(10, 18, 18, 22);
+            ctx.lineTo(24, 18);
+            ctx.quadraticCurveTo(18, 14, 16, 5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#b45309';
+            ctx.beginPath();
+            ctx.roundRect(22, -5, 13, 8, 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(35, -3.5, 12, 4.5);
+            ctx.strokeRect(35, -3.5, 12, 4.5);
+
+            ctx.fillStyle = '#fed7aa';
+            ctx.beginPath();
+            ctx.arc(2, 5, 5, 0, Math.PI * 2);
+            ctx.arc(26, 4, 4.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // وميض نار خفيف ومتدرج من فوهة السلاح وقت الإطلاق
+            if (p.muzzleFlash > 0) {
+                const flashScale = 0.85 + Math.random() * 0.35;
+                ctx.save();
+                ctx.translate(47, -1);
+                ctx.scale(flashScale, flashScale);
+
+                ctx.fillStyle = 'rgba(251, 146, 60, 0.45)';
+                ctx.beginPath();
+                ctx.arc(9, 0, 14, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#f97316';
+                ctx.beginPath();
+                ctx.moveTo(0, -2);
+                ctx.lineTo(13, -11);
+                ctx.lineTo(10, -3);
+                ctx.lineTo(22, 0);
+                ctx.lineTo(10, 3);
+                ctx.lineTo(13, 11);
+                ctx.lineTo(0, 2);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.moveTo(0, -1);
+                ctx.lineTo(9, -6);
+                ctx.lineTo(7, -1.5);
+                ctx.lineTo(15, 0);
+                ctx.lineTo(7, 1.5);
+                ctx.lineTo(9, 6);
+                ctx.lineTo(0, 1);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            ctx.restore();
+            ctx.restore();
+        }
+
+        /**
+         * رسم طلقة زنود الست الدوّارة بالهواء:
+         * يستخدم صورة znoud.png إذا كانت متوفرة، وإلا يرسم البديل الكرتوني
+         */
+        function drawZnoudBullet(b) {
+            ctx.save();
+            ctx.translate(b.x, b.y);
+            ctx.rotate(b.rot);
+
+            const znoudAsset = customAssets.znoud;
+            if (znoudAsset.loaded && znoudAsset.img) {
+                const img = znoudAsset.img;
+                const maxDim = 42;
+                let drawW = maxDim;
+                let drawH = maxDim;
+                if (img.naturalWidth >= img.naturalHeight) {
+                    drawH = Math.max(16, (img.naturalHeight / img.naturalWidth) * maxDim);
+                } else {
+                    drawW = Math.max(16, (img.naturalWidth / img.naturalHeight) * maxDim);
+                }
+                ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+                ctx.restore();
+                return;
+            }
+
+            // البديل الكرتوني عند عدم وجود znoud.png
+            ctx.strokeStyle = '#1b1725';
+            ctx.lineWidth = 2.4;
+
+            ctx.fillStyle = '#fffbeb';
+            ctx.beginPath();
+            ctx.arc(-13, 0, 4.8, 0, Math.PI * 2);
+            ctx.arc(13, 0, 4.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            const grad = ctx.createLinearGradient(0, -6, 0, 6);
+            grad.addColorStop(0, '#fde047');
+            grad.addColorStop(0.5, '#f59e0b');
+            grad.addColorStop(1, '#b45309');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.roundRect(-12, -5.5, 24, 11, 4);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(120, 53, 15, 0.55)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(-6, -4.5);
+            ctx.lineTo(-2, 4.5);
+            ctx.moveTo(2, -4.5);
+            ctx.lineTo(6, 4.5);
+            ctx.stroke();
+
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.arc(-3, -1, 2.2, 0, Math.PI * 2);
+            ctx.arc(2, 1.2, 2.3, 0, Math.PI * 2);
+            ctx.arc(0, -2.2, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        /**
+         * رسم السلوقي العادي:
+         * يستخدم صورة saluki.png مع أنيميشن نطة وحركة وميلان أثناء الهجوم،
+         * وإذا لم توجد الصورة يعمل بالرسم الكرتوني القديم كبديل
+         */
+        function drawSaluki(e) {
+            ctx.save();
+            const hopWave = Math.abs(Math.sin(e.runPhase));
+            const shadowScale = Math.max(0.7, 1 - hopWave * 0.25);
+
+            // ظل السلوقي على الشارع
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+            ctx.beginPath();
+            ctx.ellipse(e.x, GROUND_Y + 4, 28 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            const salukiAsset = customAssets.saluki;
+            if (salukiAsset.loaded && salukiAsset.img) {
+                const hopHeight = e.type === 'runner' ? hopWave * 15 : hopWave * 8;
+                const tilt = Math.sin(e.runPhase) * (e.type === 'runner' ? 0.14 : 0.08) + (e.attackAnim > 0 ? -0.22 : 0);
+                const stretchY = 1 + (hopWave - 0.5) * 0.14;
+                const stretchX = 1 - (hopWave - 0.5) * 0.1;
+                const hitKickX = e.hitFlash > 0 ? (Math.random() - 0.5) * 5 : 0;
+
+                ctx.translate(e.x + hitKickX, e.y - hopHeight);
+                ctx.rotate(tilt);
+                ctx.scale(stretchX, stretchY);
+
+                const drawW = 68;
+                const drawH = 60;
+                const borderColor = e.type === 'thrower' ? '#a855f7' : '#ef4444';
+
+                drawRoundedCoverImage(
+                    salukiAsset.img,
+                    -drawW / 2,
+                    -drawH,
+                    drawW,
+                    drawH,
+                    14,
+                    '#1b1725',
+                    3.5,
+                    e.hitFlash > 0
+                );
+
+                // شارة صغيرة للتمييز بين السلوقي العدّاء (أحمر) والرامي (بنفسجي)
+                ctx.fillStyle = borderColor;
+                ctx.strokeStyle = '#1b1725';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(-drawW / 2 + 10, -drawH + 10, 6.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // شريط صحة صغير فوق السلوقي إذا تضرر
+                if (e.hp < e.maxHp) {
+                    ctx.fillStyle = '#1b1725';
+                    ctx.fillRect(-22, -drawH - 12, 44, 7);
+                    ctx.fillStyle = '#ef4444';
+                    ctx.fillRect(-20.5, -drawH - 10.5, 41 * (e.hp / e.maxHp), 4);
+                }
+
+                ctx.restore();
+                return;
+            }
+
+            // البديل الكرتوني القديم في حال عدم توفر saluki.png
+            ctx.translate(e.x, e.y);
+            const legMove = Math.sin(e.runPhase) * 14;
+            const bounce = hopWave * -6;
+
+            ctx.strokeStyle = '#1b1725';
+            ctx.lineWidth = 3;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+
+            const bodyColor = e.hitFlash > 0 ? '#ffffff' : e.tint;
+
+            ctx.beginPath();
+            ctx.moveTo(24, -26 + bounce);
+            ctx.quadraticCurveTo(36, -38 + Math.sin(e.runPhase * 1.5) * 6, 30, -45);
+            ctx.stroke();
+
+            const legs = [
+                { x: -16, rot: legMove },
+                { x: -8, rot: -legMove },
+                { x: 12, rot: -legMove },
+                { x: 20, rot: legMove }
+            ];
+            for (const leg of legs) {
+                ctx.save();
+                ctx.translate(leg.x, -16 + bounce);
+                ctx.rotate((leg.rot * Math.PI) / 180 * 2.2);
+                ctx.fillStyle = bodyColor;
+                ctx.beginPath();
+                ctx.roundRect(-3.5, 0, 7, 17, 3);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            ctx.fillStyle = bodyColor;
+            ctx.beginPath();
+            ctx.roundRect(-24, -34 + bounce, 48, 21, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = e.type === 'thrower' ? '#a855f7' : '#ef4444';
+            ctx.fillRect(-23, -34 + bounce, 7, 18);
+            ctx.strokeRect(-23, -34 + bounce, 7, 18);
+
+            ctx.save();
+            ctx.translate(-24, -36 + bounce);
+            if (e.attackAnim > 0) ctx.rotate(-0.22);
+
+            ctx.fillStyle = bodyColor;
+            ctx.beginPath();
+            ctx.ellipse(-6, 0, 16, 10, -0.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#1b1725';
+            ctx.beginPath();
+            ctx.arc(-21, -2, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#78350f';
+            ctx.beginPath();
+            ctx.ellipse(5, 3, 5, 11, -0.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-7, -3, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(-8.5, -3, 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(-12, -8);
+            ctx.lineTo(-2, -5);
+            ctx.stroke();
+            ctx.restore();
+
+            if (e.hp < e.maxHp) {
+                ctx.fillStyle = '#1b1725';
+                ctx.fillRect(-20, -58, 40, 7);
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(-18.5, -56.5, 37 * (e.hp / e.maxHp), 4);
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * رسم البوس العملاق:
+         * يستخدم صورة boss.png بحجم عملاق مع تأثير اهتزاز قوي لما ينضرب وهالة غضب وتاج،
+         * وإذا لم توجد الصورة يعمل بالرسم الكرتوني القديم كبديل
+         */
+        function drawBossSaluki(boss) {
+            ctx.save();
+
+            // ظل عملاق
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+            ctx.beginPath();
+            ctx.ellipse(boss.x, GROUND_Y + 6, 74, 13, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // حساب اهتزاز البوس عند تلقيه ضربة زنود الست
+            const shakeIntensity = boss.hitShake > 0 ? (boss.hitShake / 0.22) * 14 : 0;
+            const hitShakeX = shakeIntensity > 0 ? (Math.random() - 0.5) * shakeIntensity : 0;
+            const hitShakeY = shakeIntensity > 0 ? (Math.random() - 0.5) * shakeIntensity : 0;
+
+            ctx.translate(boss.x + hitShakeX, boss.y + hitShakeY);
+
+            // هالة غضب حمراء تحت 50% صحة
+            if (boss.rage) {
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+                ctx.beginPath();
+                ctx.ellipse(0, -72, 98 + Math.sin(game.time * 18) * 7, 82, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const bossAsset = customAssets.boss;
+            if (bossAsset.loaded && bossAsset.img) {
+                const hopWave = Math.abs(Math.sin(boss.runPhase));
+                const bounceY = boss.state === 'charging' ? hopWave * 16 : hopWave * 7;
+                const tilt = boss.state === 'charging'
+                    ? -0.12 + Math.sin(boss.runPhase) * 0.08
+                    : Math.sin(boss.runPhase) * 0.05;
+
+                ctx.translate(0, -bounceY);
+                ctx.rotate(tilt);
+
+                const drawW = 164;
+                const drawH = 148;
+
+                drawRoundedCoverImage(
+                    bossAsset.img,
+                    -drawW / 2,
+                    -drawH,
+                    drawW,
+                    drawH,
+                    22,
+                    boss.rage ? '#ef4444' : '#1b1725',
+                    5,
+                    boss.hitFlash > 0
+                );
+
+                // تاج ملك السلوقي الذهبي فوق صورة البوس
+                ctx.save();
+                ctx.translate(0, -drawH - 2);
+                ctx.fillStyle = '#facc15';
+                ctx.strokeStyle = '#1b1725';
+                ctx.lineWidth = 3.5;
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(-28, 2);
+                ctx.lineTo(-34, -26);
+                ctx.lineTo(-12, -12);
+                ctx.lineTo(0, -34);
+                ctx.lineTo(12, -12);
+                ctx.lineTo(34, -26);
+                ctx.lineTo(28, 2);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+
+                ctx.restore();
+                return;
+            }
+
+            // البديل الكرتوني القديم في حال عدم توفر boss.png
+            const legMove = Math.sin(boss.runPhase) * 16;
+            const bounce = Math.abs(Math.sin(boss.runPhase)) * -6;
+            const bodyColor = boss.hitFlash > 0 ? '#ffffff' : (boss.rage ? '#991b1b' : '#7c2d12');
+
+            ctx.strokeStyle = '#1b1725';
+            ctx.lineWidth = 4;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+
+            ctx.beginPath();
+            ctx.moveTo(58, -68 + bounce);
+            ctx.quadraticCurveTo(86, -98 + Math.sin(boss.runPhase) * 12, 68, -112);
+            ctx.stroke();
+
+            const legs = [
+                { x: -40, rot: legMove },
+                { x: -20, rot: -legMove },
+                { x: 26, rot: -legMove },
+                { x: 46, rot: legMove }
+            ];
+            for (const leg of legs) {
+                ctx.save();
+                ctx.translate(leg.x, -40 + bounce);
+                ctx.rotate((leg.rot * Math.PI) / 180 * 2);
+                ctx.fillStyle = bodyColor;
+                ctx.beginPath();
+                ctx.roundRect(-9, 0, 18, 42, 7);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            ctx.fillStyle = bodyColor;
+            ctx.beginPath();
+            ctx.roundRect(-62, -88 + bounce, 124, 56, 24);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-58, -88 + bounce, 16, 48);
+            ctx.strokeRect(-58, -88 + bounce, 16, 48);
+            ctx.fillStyle = '#facc15';
+            for (let sy = -80; sy <= -48; sy += 16) {
+                ctx.beginPath();
+                ctx.moveTo(-58, sy + bounce);
+                ctx.lineTo(-68, sy + 5 + bounce);
+                ctx.lineTo(-58, sy + 10 + bounce);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            ctx.save();
+            ctx.translate(-58, -94 + bounce);
+            ctx.fillStyle = bodyColor;
+            ctx.beginPath();
+            ctx.ellipse(-16, 0, 38, 24, -0.08, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.moveTo(-18, -22);
+            ctx.lineTo(-22, -44);
+            ctx.lineTo(-8, -32);
+            ctx.lineTo(2, -48);
+            ctx.lineTo(12, -32);
+            ctx.lineTo(22, -42);
+            ctx.lineTo(16, -22);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = boss.hitFlash > 0 ? '#ffffff' : '#451a03';
+            ctx.beginPath();
+            ctx.ellipse(12, 8, 11, 26, -0.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#1b1725';
+            ctx.beginPath();
+            ctx.arc(-52, -4, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(-42, 11);
+            ctx.lineTo(-37, 23);
+            ctx.lineTo(-31, 12);
+            ctx.moveTo(-25, 13);
+            ctx.lineTo(-20, 22);
+            ctx.lineTo(-15, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(-18, -7, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.arc(-21, -7, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(-30, -17);
+            ctx.lineTo(-6, -11);
+            ctx.stroke();
+
+            ctx.restore();
+            ctx.restore();
+        }
+
+        /** رسم مقذوفات الأعداء والبوس (عظمة / شبشب / صخرة) */
+        function drawEnemyProjectile(pr) {
+            ctx.save();
+            ctx.translate(pr.x, pr.y);
+            ctx.rotate(pr.rot);
+            ctx.strokeStyle = '#1b1725';
+            ctx.lineWidth = 2.5;
+
+            if (pr.kind === 'bone') {
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.roundRect(-11, -3.5, 22, 7, 3);
+                ctx.fill();
+                ctx.stroke();
+                const ends = [[-11, -4], [-11, 4], [11, -4], [11, 4]];
+                for (const [ex, ey] of ends) {
+                    ctx.beginPath();
+                    ctx.arc(ex, ey, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+            } else if (pr.kind === 'slipper') {
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 15, 7.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#f97316';
+                ctx.beginPath();
+                ctx.roundRect(-6, -6, 12, 12, 4);
+                ctx.fill();
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#94a3b8';
+                ctx.beginPath();
+                ctx.moveTo(-12, -4);
+                ctx.lineTo(-5, -13);
+                ctx.lineTo(8, -11);
+                ctx.lineTo(14, 1);
+                ctx.lineTo(6, 12);
+                ctx.lineTo(-9, 10);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        // ===================== 10. حلقة اللعبة الرئيسية =====================
+        let lastTime = 0;
+
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            update(dt);
+            render();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // بدء اللعبة وتحميل الصور والموسيقى من نفس المجلد بعد اكتمال تحميل الصفحة
+        window.onload = function () {
+            initCustomAssets();
+            initBackgroundMusic();
+            resizeCanvas();
+            updateHUD();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
+```
